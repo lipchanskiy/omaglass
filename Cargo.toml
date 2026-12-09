@@ -1,0 +1,35 @@
+[package]
+name = "omaglass"
+version = "0.1.0"
+edition = "2024"
+description = "3DoF virtual multi-monitor XR workspace for AR glasses (Rokid Max 2) on Omarchy / Hyprland"
+license = "MIT"
+repository = "https://github.com/lipchanskiy/omaglass"
+
+[lib]
+name = "omaglass"
+path = "src/lib.rs"
+
+[[bin]]
+name = "omaglass"
+path = "src/bin/omaglass.rs"
+
+[[bin]]
+name = "omaglassd"
+path = "src/bin/omaglassd.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+glow = "0.16"
+hidapi = { version = "2", default-features = false, features = ["linux-shared-hidraw"] }
+khronos-egl = { version = "6", features = ["dynamic"] }
+libc = "0.2"
+libloading = "0.8"
+memmap2 = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wayland-client = "0.31"
+wayland-egl = "0.32"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }

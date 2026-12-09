@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "lipchanskiy.omaglass",
+  "name": "OmaGlass",
+  "version": "0.1.0",
+  "author": "lipchanskiy",
+  "description": "Configure 3DoF virtual multi-monitor XR workspaces for Rokid Max 2 on Hyprland",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "OmaGlass",
+    "description": "Virtual XR monitors and 3DoF layout designer for AR glasses",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

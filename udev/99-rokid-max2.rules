@@ -1,0 +1,12 @@
+# Non-root hidraw / USB access for Rokid AR glasses (OmaGlass)
+# Install:
+#   sudo cp udev/99-rokid-max2.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+
+# Rokid Max 2
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d2", ATTRS{idProduct}=="2002", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="04d2", ATTR{idProduct}=="2002", MODE="0660", TAG+="uaccess"
+
+# Rokid Max / Rokid Air
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d2", ATTRS{idProduct}=="162f", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="04d2", ATTRS{idProduct}=="162f", MODE="0660", TAG+="uaccess"
