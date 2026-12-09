@@ -22,7 +22,7 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
-    /// Apply a built-in virtual monitor preset (triple, ultrawide, dual-tablet, ring)
+    /// Apply a built-in virtual monitor preset (triple, ultrawide, dual-main, ring)
     Preset { name: String },
     /// Manage individual virtual monitors
     Monitor {
@@ -30,7 +30,11 @@ enum Cmd {
         action: MonitorCmd,
     },
     /// Change global XR layout settings
-    Setting { key: String, value: String },
+    Setting {
+        key: String,
+        #[arg(allow_hyphen_values = true)]
+        value: String,
+    },
     /// Create/update Hyprland headless outputs matching layout.json
     Apply,
     /// Stop running session and remove all OMAGLASS-* virtual outputs from Hyprland
@@ -65,6 +69,18 @@ enum MonitorCmd {
     Swap { id_a: String, id_b: String },
     /// Move a virtual monitor left or right in the order
     Move { id: String, direction: String },
+    /// Place a virtual monitor manually at (yaw, pitch) degrees (disables auto-arc)
+    Place {
+        id: String,
+        #[arg(allow_hyphen_values = true)]
+        yaw: f32,
+        #[arg(allow_hyphen_values = true)]
+        pitch: f32,
+    },
+    /// Focus a virtual monitor in Hyprland (creates outputs first if needed)
+    Focus { id: String },
+    /// Move the currently active Hyprland window onto this virtual monitor
+    SendActive { id: String },
     /// Update properties of a virtual monitor
     Update {
         id: String,
@@ -78,9 +94,9 @@ enum MonitorCmd {
         size: Option<f32>,
         #[arg(long)]
         distance: Option<f32>,
-        #[arg(long)]
+        #[arg(long, allow_hyphen_values = true)]
         pitch: Option<f32>,
-        #[arg(long)]
+        #[arg(long, allow_hyphen_values = true)]
         yaw: Option<f32>,
         #[arg(long)]
         curve: Option<f32>,
@@ -252,6 +268,30 @@ fn cmd_monitor(action: MonitorCmd) -> Result<()> {
             cfg.save()?;
             sync_if_active(&cfg)?;
             println!("Moved {id} {direction}");
+        }
+        MonitorCmd::Place { id, yaw, pitch } => {
+            cfg.place_monitor(&id, yaw, pitch)?;
+            cfg.save()?;
+            sync_if_active(&cfg)?;
+            println!("Placed {id} at yaw={yaw:+.1}°, pitch={pitch:+.1}°");
+        }
+        MonitorCmd::Focus { id } => {
+            let out_name = cfg.find_mut(&id)?.output_name.clone();
+            let st = RuntimeState::load_or_default();
+            if !st.active_outputs.contains(&out_name) {
+                cmd_apply()?;
+            }
+            hyprland::focus_monitor(&out_name)?;
+            println!("Focused {out_name}");
+        }
+        MonitorCmd::SendActive { id } => {
+            let out_name = cfg.find_mut(&id)?.output_name.clone();
+            let st = RuntimeState::load_or_default();
+            if !st.active_outputs.contains(&out_name) {
+                cmd_apply()?;
+            }
+            hyprland::move_active_window_to(&out_name)?;
+            println!("Moved active window to {out_name}");
         }
         MonitorCmd::Update {
             id,

@@ -16,7 +16,7 @@ pub struct VirtualMonitor {
     pub scale: f32,
     /// Horizontal angle on the virtual arc in degrees (negative = left, positive = right).
     pub yaw_deg: f32,
-    /// Vertical angle offset in degrees (positive = above eye line, useful to see tablet below).
+    /// Vertical angle offset in degrees (positive = above eye line, useful to see main display below).
     pub pitch_deg: f32,
     /// Virtual distance from eyes in meters.
     pub distance_m: f32,
@@ -66,7 +66,7 @@ impl Default for LayoutConfig {
 
 impl LayoutConfig {
     pub fn preset_names() -> &'static [&'static str] {
-        &["triple", "ultrawide", "dual-tablet", "ring"]
+        &["triple", "ultrawide", "dual-main", "ring"]
     }
 
     pub fn preset(name: &str) -> Result<Self> {
@@ -99,11 +99,11 @@ impl LayoutConfig {
                 gap_deg: 3.0,
                 global_elevation_deg: 2.0,
                 global_distance_m: 2.2,
-                monitors: vec![make_monitor(1, "Ultrawide RDP", 3840, 1080, 3.1, 2.2, 0.85)],
+                monitors: vec![make_monitor(1, "Ultrawide", 3840, 1080, 3.1, 2.2, 0.85)],
             },
-            "dual-tablet" => Self {
+            "dual-main" | "dual-tablet" => Self {
                 version: 1,
-                active_preset: "dual-tablet".into(),
+                active_preset: "dual-main".into(),
                 auto_start_on_plug: true,
                 dof_enabled: true,
                 smooth_follow: false,
@@ -113,8 +113,8 @@ impl LayoutConfig {
                 global_elevation_deg: 10.0,
                 global_distance_m: 2.2,
                 monitors: vec![
-                    make_monitor(1, "Windows RDP", 1920, 1080, 1.65, 2.2, 0.3),
-                    make_monitor(2, "Linux Side", 1920, 1080, 1.65, 2.2, 0.3),
+                    make_monitor(1, "Work Left", 1920, 1080, 1.65, 2.2, 0.3),
+                    make_monitor(2, "Work Right", 1920, 1080, 1.65, 2.2, 0.3),
                 ],
             },
             "ring" => Self {
@@ -183,7 +183,8 @@ impl LayoutConfig {
         Ok(())
     }
 
-    /// Recomputes evenly centered `yaw_deg` angles along an arc from monitor widths and `gap_deg`.
+    /// Recomputes evenly centered `yaw_deg` angles along an arc from monitor widths and `gap_deg`,
+    /// resetting individual pitch offsets to 0.
     pub fn recompute_arc(&mut self) {
         if !self.auto_arrange_arc {
             return;
@@ -201,14 +202,25 @@ impl LayoutConfig {
             .iter()
             .map(|&i| self.monitors[i].angular_width_deg())
             .collect();
-        let total_span: f32 =
-            widths.iter().sum::<f32>() + self.gap_deg * (enabled_indices.len().saturating_sub(1) as f32);
+        let total_span: f32 = widths.iter().sum::<f32>()
+            + self.gap_deg * (enabled_indices.len().saturating_sub(1) as f32);
         let mut cursor = -total_span * 0.5;
         for (pos, &idx) in enabled_indices.iter().enumerate() {
             let w = widths[pos];
             self.monitors[idx].yaw_deg = ((cursor + w * 0.5) * 10.0).round() / 10.0;
+            self.monitors[idx].pitch_deg = 0.0;
             cursor += w + self.gap_deg;
         }
+    }
+
+    /// Manually sets a monitor's 3D angular position `(yaw_deg, pitch_deg)` and switches to manual layout mode.
+    pub fn place_monitor(&mut self, id: &str, yaw_deg: f32, pitch_deg: f32) -> Result<()> {
+        let m = self.find_mut(id)?;
+        m.yaw_deg = (yaw_deg.clamp(-165.0, 165.0) * 10.0).round() / 10.0;
+        m.pitch_deg = (pitch_deg.clamp(-45.0, 45.0) * 10.0).round() / 10.0;
+        self.auto_arrange_arc = false;
+        self.active_preset = "custom".into();
+        Ok(())
     }
 
     pub fn next_monitor_number(&self) -> usize {
